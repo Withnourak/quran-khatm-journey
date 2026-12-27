@@ -55,6 +55,9 @@ public class Main extends Activity {
     @JavascriptInterface public void apply(){ runOnUiThread(new Runnable(){ public void run(){ Updater.begin(Main.this); w.loadUrl(HOME+"?v="+Updater.current(Main.this)); }}); }
     @JavascriptInterface public void openRelease(){ runOnUiThread(new Runnable(){ public void run(){ Main.this.open(Updater.RELEASE); }}); }
     @JavascriptInterface public void share(final String x){ runOnUiThread(new Runnable(){ public void run(){ startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,x),"مشاركة")); }}); }
+    @JavascriptInterface public void copy(String x){ ((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("khatm",x)); }
+    /** Gives the page the copied text only if it is a record of this app. */
+    @JavascriptInterface public String paste(){ try { ClipData d=((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip(); String x=d==null||d.getItemCount()==0?"":String.valueOf(d.getItemAt(0).coerceToText(Main.this)); return x.trim().startsWith("KHATM1:")?x:""; } catch(Exception e){ return ""; } }
     @JavascriptInterface public String reminders(){ try { JSONArray a=new JSONArray(); for(int i=0;i<2;i++) a.put(new JSONObject().put("on",Remind.on(Main.this,i)).put("t",Remind.time(Main.this,i))); return a.toString(); } catch(JSONException e){ return "[{\"on\":false,\"t\":\"06:15\"},{\"on\":false,\"t\":\"21:00\"}]"; } }
     @JavascriptInterface public void remind(int i,boolean on,String t){ if(i<0||i>1||!t.matches("\\d\\d:\\d\\d")) return;
       Store.p(Main.this).edit().putBoolean("r"+i,on).putString("t"+i,t).commit(); Remind.plan(Main.this,i);
