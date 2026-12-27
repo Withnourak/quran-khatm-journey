@@ -25,10 +25,12 @@ nav{position:fixed;inset:auto 0 0;z-index:5;padding:8px 12px 12px;background:var
 nav a{flex:0 1 150px;display:grid;justify-items:center;text-decoration:none;color:var(--mute);font-size:16px;font-weight:700;line-height:1.4;padding:7px 2px;border-radius:18px}nav a[aria-current=page]{background:var(--act);color:var(--on)}nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <style>
-#top{position:sticky;top:0;z-index:6;background:#14162b;color:#fff;border-bottom:1px solid #ffffff2e}#top .w{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:8px}
-#clk{font-size:28px;font-weight:800;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}#clk small{font-size:17px;font-weight:700}#top p{text-align:end;line-height:1.45;font-size:16px}#top p b{font-size:18px}main{scroll-margin-top:72px}header{padding-top:10px}@media(max-width:819px){header h1{margin-bottom:-44px}}
+#top{position:sticky;top:0;z-index:6;background:#14162b;color:#fff}#top .w{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:7px;padding-block:9px 11px}
+#top .w>div{background:#ffffff14;border-radius:16px;text-align:center;padding:5px 4px;font-size:14px;font-weight:700;line-height:1.4;color:#dfe1f5}#top b{display:block;font-size:clamp(17px,5.8vw,26px);line-height:1.3;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}#top .w>.e{background:#4b3bd1;color:#fff}
+#tb1{height:5px;background:#c93a3f}#tb1 i{display:block;height:100%;width:0;background:#3fe08a;border-radius:3px 0 0 3px;transition:width .6s}@media(min-width:820px){#top .w{grid-template-columns:repeat(3,1fr)}}
+main{scroll-margin-top:84px}header{padding-top:10px}@media(max-width:819px){header h1{margin-bottom:-44px}}
 </style>
-<div id="top"><div class="w"><time id="clk">--:--</time><p><b id="cd">…</b><br><span id="ch2"></span></p></div></div>
+<div id="top"><div class="w"><div><b id="tp">604</b><span id="tpl">صفحة باقية</span></div><div><b id="tdn">…</b><span id="tdl">يوم باقٍ</span></div><div class="e"><b id="te">…</b>موعد الختم</div></div><div id="tb1"><i id="tbi"></i></div></div>
 <header><div class="w"><h1>رحلة الختم</h1>
 <svg id="ring" viewBox="0 0 300 300" role="img" aria-label="حلقة من 604 خطوط، خط لكل صفحة"><g fill="none" stroke-width=".95"><path id="r0" stroke="#ff6468"/><path id="r1" stroke="#3fe08a"/><path id="r2" stroke="#aeb4c8"/><path id="r3" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g><text y="108" x="150" font-size="17" font-weight="700">بقي لك</text><text id="left" y="168" x="150" font-size="62" font-weight="800">604</text><text y="196" x="150" font-size="17" font-weight="700" id="lu">صفحة</text><text y="222" x="150" font-size="16" font-weight="700" id="ls">و 114 سورة</text></svg>
 <div class="st"><a href="#pages" style="background:var(--red)"><b id="n0">604</b>لم تُحفظ</a><a href="#pages" style="background:var(--green)"><b id="n1">0</b>محفوظة</a><a href="#pages" style="background:var(--gray)"><b id="n2">0</b>روجعت</a></div>
@@ -155,7 +157,7 @@ const report=()=>{const T=now(),a=iso(T-6*DAY),m=ORD.filter(p=>pages[p]?.m>=a),r
 const draw=()=>{const T=now();SCH=plan(cfg,T);const HU=haveU();const c=[0,0,0];for(const p of ORD)c[st(p)]++;const have=TOTAL-c[0],nx=ORD.find(p=>!pages[p]);SCH.nx=nx;
  const D=doneS(),ls=D.filter(x=>!x).length;$('left').textContent=TOTAL-HU/2;$('left').setAttribute('font-size',HU%2?50:62);$('lu').textContent=c[0]%100>2&&c[0]%100<11?'صفحات':'صفحة';$('ls').textContent=ls?'و'+(ls>2?' ':'')+nS(ls):'أتممت الختم';[0,1,2].forEach(i=>$('n'+i).textContent=c[i]);
  const d=['','','',''];ORD.forEach((p,i)=>{const a=-i/TOTAL*6.28319-1.5708,z=p===nx,s=st(p),r1=z?108:114,r2=z?148:s?144:138,X=Math.cos(a),Y=Math.sin(a);d[z?3:s]+=`M${(150+r1*X).toFixed(1)} ${(150+r1*Y).toFixed(1)}L${(150+r2*X).toFixed(1)} ${(150+r2*Y).toFixed(1)}`});d.forEach((x,i)=>$('r'+i).setAttribute('d',x));
- const F=finish(SCH),td=tdU(T),need=T<S0?0:dueU(T-DAY)+Math.min(td,dueU(T)-dueU(T-DAY)),g=HU-need;const E=endAt(T);$('fin').textContent=E?nd(E):'أتممته';$('gap').textContent=T<S0?(HU?'سبقت البداية':'تبدأ بعد '+nD((S0-T)/DAY)):g<0?'متأخر '+nU(-g):g>0?'متقدم '+nU(g):'على الموعد';
+ const F=finish(SCH),td=tdU(T),need=T<S0?0:dueU(T-DAY)+Math.min(td,dueU(T)-dueU(T-DAY)),g=HU-need;const E=endAt(T);$('fin').textContent=$('te').textContent=E?nd(E):'أتممته';{const n=E?Math.round((E-T)/DAY):0,l=TOTAL-HU/2,few=x=>x%100>2&&x%100<11;$('tp').textContent=l;$('tpl').textContent=few(Math.floor(l))?'صفحات باقية':'صفحة باقية';$('tdn').textContent=n;$('tdl').textContent=few(n)?'أيام باقية':'يومًا باقيًا';$('tbi').style.width=HU/TOTAL*50+'%'}$('gap').textContent=T<S0?(HU?'سبقت البداية':'تبدأ بعد '+nD((S0-T)/DAY)):g<0?'متأخر '+nU(-g):g>0?'متقدم '+nU(g):'على الموعد';
  const jd=Array.from({length:30},(_,j)=>juzPages(j).every(p=>pages[p])).filter(x=>x).length;$('y1').textContent=Math.min(jd,15)+' من 15 جزءًا';$('y2').textContent=jd+' من 30 جزءًا';
  if(view==='today'){today(T,nx,have,-g);count(T,E,F)}if(view==='pages')pgs(T);if(view==='surahs')surahs(D);if(view==='plan')planV(T,F,base(),TOTAL-HU/2,jd);
  hist();for(const b of['go','ra','half','skip'])$(b).disabled=!ready};
@@ -210,8 +212,6 @@ route();
  c.onSnapshot(s=>{if(mode==='local'||!mode&&s.metadata?.fromCache)return;if(!mode){got=true;clearTimeout(t);col=c;mode='db';ready=true;say('سجلك محفوظ في حسابك.')}
   if(busy||dirty.size)return;const P={},L={};let C=null;for(const d of s.docs){const x=d.data();if(d.id==='v3')C=x;else if(d.id.startsWith('juz-'))Object.assign(P,cP(x.pages));else if(x.days)Object.assign(L,x.days)}v3=!!C;pages=C?P:old(L);cfg=cC(C);draw()},()=>{if(!mode){got=true;clearTimeout(t);local()}else say('انقطع الاتصال. أعد فتح الصفحة إن لم يُحفظ تغييرك.')})
  }catch{if(!got){got=true;clearTimeout(t);local()}}})();
-let hj=null;try{hj=new Intl.DateTimeFormat('ar-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric'})}catch{}
-const clock=()=>{const d=new Date(),h=d.getHours(),z=n=>String(n).padStart(2,'0'),x=(h%12||12)+':'+z(d.getMinutes());if($('clk').dataset.t!==x+h){$('clk').dataset.t=x+h;$('clk').replaceChildren(x+' ',el('small',h<12?'ص':'م'));$('cd').textContent=DN[d.getDay()]+' '+nd(now());$('ch2').textContent=hj?hj.format(d):''}};clock();setInterval(clock,1000);
 let last=now();const tick=()=>{if(now()!==last){last=now();extra=rAll=false;if(!$('dg').open)draw()}};setInterval(tick,60000);document.addEventListener('visibilitychange',tick);
 }
 </script></body></html>
