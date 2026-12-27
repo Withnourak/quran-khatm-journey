@@ -1,0 +1,63 @@
+package com.withnourak.khatm;
+import android.app.Activity;
+import android.content.*;
+import android.net.Uri;
+import android.os.*;
+import android.webkit.*;
+import org.json.*;
+import java.io.*;
+import java.util.*;
+public class Main extends Activity {
+  static final String HOST="appassets.androidplatform.net", HOME="https://"+HOST+"/index.html";
+  WebView w; boolean checking;
+  @Override protected void onCreate(Bundle b){
+    super.onCreate(b);
+    w=new WebView(this); w.setBackgroundColor(0xFF14162B); setContentView(w);
+    WebSettings s=w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setTextZoom(100);
+    w.addJavascriptInterface(new Bridge(),"KhatmApp");
+    w.setWebChromeClient(new WebChromeClient());
+    w.setWebViewClient(new WebViewClient(){
+      @SuppressWarnings("deprecation") @Override public boolean shouldOverrideUrlLoading(WebView v,String u){ return out(u); }
+      @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){ return serve(r.getUrl()); }
+    });
+    Updater.begin(this); w.loadUrl(HOME);
+    Remind.plan(this); check(false);
+  }
+  /** Links leave the app: only the app's own page opens here. */
+  boolean out(String u){ Uri x=Uri.parse(u); if(HOST.equals(x.getHost())) return false; open(u); return true; }
+  void open(String u){ if(!u.startsWith("https://")) return; try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(u))); } catch(ActivityNotFoundException e){} }
+  WebResourceResponse serve(Uri u){
+    try {
+      if(HOST.equals(u.getHost())){ String p=u.getPath();
+        if("/index.html".equals(p)) return new WebResourceResponse("text/html","UTF-8",Updater.open(this));
+        if("/font.woff2".equals(p)) return font(); }
+      if("fonts.googleapis.com".equals(u.getHost())) return new WebResourceResponse("text/css","UTF-8",new ByteArrayInputStream(("@font-face{font-family:'Noto Sans Arabic';font-weight:100 900;src:url(https://"+HOST+"/font.woff2) format('woff2')}").getBytes("UTF-8")));
+    } catch(IOException e){}
+    return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",new HashMap<String,String>(),new ByteArrayInputStream(new byte[0]));
+  }
+  WebResourceResponse font() throws IOException { Map<String,String> h=new HashMap<String,String>(); h.put("Access-Control-Allow-Origin","*"); return new WebResourceResponse("font/woff2",null,200,"OK",h,getAssets().open("font.woff2")); }
+  void js(final String x){ runOnUiThread(new Runnable(){ public void run(){ if(w!=null) w.evaluateJavascript(x,null); }}); }
+  void check(final boolean manual){ if(checking) return; checking=true; final Context c=getApplicationContext();
+    new Thread(new Runnable(){ public void run(){ final String k=Updater.check(c); checking=false;
+      if(manual||"web".equals(k)||"apk".equals(k)) js("(function f(n){if(window.khatmUpdate)khatmUpdate('"+k+"',"+manual+");else if(n)setTimeout(function(){f(n-1)},500)})(20)"); }}).start(); }
+  @Override protected void onStop(){ super.onStop(); Widget.refresh(this); }
+  @Override protected void onDestroy(){ if(w!=null){ w.destroy(); w=null; } super.onDestroy(); }
+  @Override public void onBackPressed(){ w.evaluateJavascript("!!(window.khatmBack&&khatmBack())",new ValueCallback<String>(){ public void onReceiveValue(String v){ if(!"true".equals(v)) moveTaskToBack(true); }}); }
+  @Override public void onRequestPermissionsResult(int q,String[] p,int[] g){ if(g.length>0&&g[0]!=0) js("window.khatmDenied&&khatmDenied()"); }
+  /** What the page may ask of the phone. */
+  class Bridge {
+    @JavascriptInterface public String load(){ return Store.p(Main.this).getString("log",""); }
+    @JavascriptInterface public void save(String x){ if(x!=null&&x.startsWith("{")) Store.p(Main.this).edit().putString("log",x).commit(); }
+    @JavascriptInterface public void state(String x){ Store.p(Main.this).edit().putString("state",x).commit(); Widget.refresh(Main.this); }
+    @JavascriptInterface public void ready(){ Store.p(Main.this).edit().putInt("tries",0).apply(); }
+    @JavascriptInterface public String version(){ return "النسخة "+Updater.current(Main.this)+". يبحث التطبيق عن الجديد على GitHub كلما فتحته."; }
+    @JavascriptInterface public void check(){ Main.this.check(true); }
+    @JavascriptInterface public void apply(){ runOnUiThread(new Runnable(){ public void run(){ Updater.begin(Main.this); w.loadUrl(HOME+"?v="+Updater.current(Main.this)); }}); }
+    @JavascriptInterface public void openRelease(){ runOnUiThread(new Runnable(){ public void run(){ Main.this.open(Updater.RELEASE); }}); }
+    @JavascriptInterface public void share(final String x){ runOnUiThread(new Runnable(){ public void run(){ startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,x),"مشاركة")); }}); }
+    @JavascriptInterface public String reminders(){ try { JSONArray a=new JSONArray(); for(int i=0;i<2;i++) a.put(new JSONObject().put("on",Remind.on(Main.this,i)).put("t",Remind.time(Main.this,i))); return a.toString(); } catch(JSONException e){ return "[{\"on\":false,\"t\":\"06:15\"},{\"on\":false,\"t\":\"21:00\"}]"; } }
+    @JavascriptInterface public void remind(int i,boolean on,String t){ if(i<0||i>1||!t.matches("\\d\\d:\\d\\d")) return;
+      Store.p(Main.this).edit().putBoolean("r"+i,on).putString("t"+i,t).commit(); Remind.plan(Main.this,i);
+      if(on&&Build.VERSION.SDK_INT>=33) runOnUiThread(new Runnable(){ public void run(){ if(checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},1); }}); }
+  }
+}
