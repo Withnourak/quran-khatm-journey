@@ -12,7 +12,7 @@ public class Main extends Activity {
   WebView w; boolean checking;
   @Override protected void onCreate(Bundle b){
     super.onCreate(b);
-    w=new WebView(this); w.setBackgroundColor(0xFF14162B); setContentView(w);
+    w=new WebView(this); w.setBackgroundColor(0xFF050A22); setContentView(w);
     WebSettings s=w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setTextZoom(100);
     w.addJavascriptInterface(new Bridge(),"KhatmApp");
     w.setWebChromeClient(new WebChromeClient());
@@ -31,10 +31,18 @@ public class Main extends Activity {
       if(HOST.equals(u.getHost())){ String p=u.getPath();
         if("/index.html".equals(p)) return new WebResourceResponse("text/html","UTF-8",Updater.open(this));
         if("/font.woff2".equals(p)) return font(); }
+      if(("cdn.jsdelivr.net".equals(u.getHost())||"unpkg.com".equals(u.getHost()))&&u.getPath().contains(MUSHAF)) return mushafPage(u);
       if("fonts.googleapis.com".equals(u.getHost())) return new WebResourceResponse("text/css","UTF-8",new ByteArrayInputStream(("@font-face{font-family:'Noto Sans Arabic';font-weight:100 900;src:url(https://"+HOST+"/font.woff2) format('woff2')}").getBytes("UTF-8")));
     } catch(IOException e){}
     return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",new HashMap<String,String>(),new ByteArrayInputStream(new byte[0]));
   }
+  /** Mushaf page fonts: fetched once from the public package, then kept on the phone so the page opens without a connection. */
+  static final String MUSHAF="/@tlawat/mushaf-fonts-qpc-v4-tajweed@1.20260912.0/fonts/";
+  File shelf(){ File d=new File(getFilesDir(),"mushaf"); d.mkdirs(); return d; }
+  WebResourceResponse mushafPage(Uri u) throws IOException { String n=u.getLastPathSegment(); if(n==null||!n.matches("p\\d{1,3}\\.woff2?")) throw new IOException("name");
+    File f=new File(shelf(),n); if(!f.exists()){ byte[] b; try { b=Updater.get("https://"+u.getHost()+u.getPath(),1000000); } catch(Exception e){ throw new IOException("net"); } if(b.length<9000||b[0]!='w'||b[1]!='O'||b[2]!='F') throw new IOException("font");
+      File t=File.createTempFile("get",".tmp",getCacheDir()); FileOutputStream o=new FileOutputStream(t); try { o.write(b); } finally { o.close(); } if(!t.renameTo(f)) throw new IOException("keep"); }
+    Map<String,String> h=new HashMap<String,String>(); h.put("Access-Control-Allow-Origin","*"); return new WebResourceResponse("font/woff2",null,200,"OK",h,new FileInputStream(f)); }
   WebResourceResponse font() throws IOException { Map<String,String> h=new HashMap<String,String>(); h.put("Access-Control-Allow-Origin","*"); return new WebResourceResponse("font/woff2",null,200,"OK",h,getAssets().open("font.woff2")); }
   void js(final String x){ runOnUiThread(new Runnable(){ public void run(){ if(w!=null) w.evaluateJavascript(x,null); }}); }
   void check(final boolean manual){ if(checking) return; checking=true; final Context c=getApplicationContext();
@@ -51,6 +59,8 @@ public class Main extends Activity {
     @JavascriptInterface public void state(String x){ Store.p(Main.this).edit().putString("state",x).commit(); Widget.refresh(Main.this); }
     @JavascriptInterface public void ready(){ Store.p(Main.this).edit().putInt("tries",0).apply(); }
     @JavascriptInterface public String version(){ return "النسخة "+Updater.current(Main.this); }
+    /** How many mushaf pages are already on the phone. */
+    @JavascriptInterface public int mushaf(){ String[] x=shelf().list(); return x==null?0:x.length; }
     @JavascriptInterface public void check(){ Main.this.check(true); }
     @JavascriptInterface public void apply(){ runOnUiThread(new Runnable(){ public void run(){ Updater.begin(Main.this); w.loadUrl(HOME+"?v="+Updater.current(Main.this)); }}); }
     @JavascriptInterface public void openRelease(){ runOnUiThread(new Runnable(){ public void run(){ Main.this.open(Updater.RELEASE); }}); }

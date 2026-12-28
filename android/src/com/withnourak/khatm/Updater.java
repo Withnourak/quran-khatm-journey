@@ -6,7 +6,7 @@ import java.net.*;
 import java.security.MessageDigest;
 /** Gets page updates from the project's GitHub repository. A page is used only if its SHA-256 matches version.json. */
 final class Updater {
-  static final int APP=9, API=1;
+  static final int APP=10, API=1;
   static final String RAW="https://raw.githubusercontent.com/Withnourak/quran-khatm-journey/main/";
   static final String RELEASE="https://github.com/Withnourak/quran-khatm-journey/raw/main/download/khatm.apk";
   static volatile int latest=0;
