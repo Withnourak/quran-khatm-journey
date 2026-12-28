@@ -9,7 +9,7 @@ import java.io.*;
 import java.util.*;
 public class Main extends Activity {
   static final String HOST="appassets.androidplatform.net", HOME="https://"+HOST+"/index.html";
-  WebView w; boolean checking;
+  WebView w; boolean checking; Voice ear;
   @Override protected void onCreate(Bundle b){
     super.onCreate(b);
     w=new WebView(this); w.setBackgroundColor(0xFF050A22); setContentView(w);
@@ -48,10 +48,12 @@ public class Main extends Activity {
   void check(final boolean manual){ if(checking) return; checking=true; final Context c=getApplicationContext();
     new Thread(new Runnable(){ public void run(){ final String k=Updater.check(c); checking=false;
       if(manual||"web".equals(k)||"apk".equals(k)) js("(function f(n){if(window.khatmUpdate)khatmUpdate('"+k+"',"+manual+","+Updater.latest+");else if(n)setTimeout(function(){f(n-1)},500)})(20)"); }}).start(); }
-  @Override protected void onStop(){ super.onStop(); Widget.refresh(this); }
-  @Override protected void onDestroy(){ if(w!=null){ w.destroy(); w=null; } super.onDestroy(); }
+  void voice(String k,String t){ js("window.khatmVoice&&khatmVoice('"+k+"',"+JSONObject.quote(t)+")"); }
+  void listen(boolean on){ if(!on){ if(ear!=null) ear.stop(); return; } if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){ requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},2); return; } if(ear==null) ear=new Voice(this); ear.start(); }
+  @Override protected void onStop(){ super.onStop(); if(ear!=null) ear.stop(); Widget.refresh(this); }
+  @Override protected void onDestroy(){ if(ear!=null) ear.stop(); if(w!=null){ w.destroy(); w=null; } super.onDestroy(); }
   @Override public void onBackPressed(){ w.evaluateJavascript("!!(window.khatmBack&&khatmBack())",new ValueCallback<String>(){ public void onReceiveValue(String v){ if(!"true".equals(v)) moveTaskToBack(true); }}); }
-  @Override public void onRequestPermissionsResult(int q,String[] p,int[] g){ if(g.length>0&&g[0]!=0) js("window.khatmDenied&&khatmDenied()"); }
+  @Override public void onRequestPermissionsResult(int q,String[] p,int[] g){ if(q==2){ if(g.length>0&&g[0]==0) listen(true); else voice("fail","mic"); return; } if(g.length>0&&g[0]!=0) js("window.khatmDenied&&khatmDenied()"); }
   /** What the page may ask of the phone. */
   class Bridge {
     @JavascriptInterface public String load(){ return Store.p(Main.this).getString("log",""); }
@@ -59,6 +61,8 @@ public class Main extends Activity {
     @JavascriptInterface public void state(String x){ Store.p(Main.this).edit().putString("state",x).commit(); Widget.refresh(Main.this); }
     @JavascriptInterface public void ready(){ Store.p(Main.this).edit().putInt("tries",0).apply(); }
     @JavascriptInterface public String version(){ return "النسخة "+Updater.current(Main.this); }
+    /** Recitation: the page asks the phone to listen, and to stop. */
+    @JavascriptInterface public void listen(final boolean on){ runOnUiThread(new Runnable(){ public void run(){ Main.this.listen(on); }}); }
     /** How many mushaf pages are already on the phone. */
     @JavascriptInterface public int mushaf(){ String[] x=shelf().list(); return x==null?0:x.length; }
     @JavascriptInterface public void check(){ Main.this.check(true); }
