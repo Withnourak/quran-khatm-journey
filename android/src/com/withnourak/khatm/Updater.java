@@ -6,7 +6,7 @@ import java.net.*;
 import java.security.MessageDigest;
 /** Gets page updates from the project's GitHub repository. A page is used only if its SHA-256 matches version.json. */
 final class Updater {
-  static final int APP=11, API=1;
+  static final int APP=12, API=1;
   static final String RAW="https://raw.githubusercontent.com/Withnourak/quran-khatm-journey/main/";
   static final String RELEASE="https://github.com/Withnourak/quran-khatm-journey/raw/main/download/khatm.apk";
   static volatile int latest=0;
@@ -14,7 +14,7 @@ final class Updater {
   static byte[] all(InputStream in,int max) throws IOException { ByteArrayOutputStream o=new ByteArrayOutputStream(); byte[] b=new byte[16384]; int n; while((n=in.read(b))>0){ o.write(b,0,n); if(o.size()>max) throw new IOException("large"); } in.close(); return o.toByteArray(); }
   static byte[] get(String u,int max) throws Exception {
     HttpURLConnection h=(HttpURLConnection)new URL(u).openConnection(); h.setConnectTimeout(12000); h.setReadTimeout(20000); h.setUseCaches(false);
-    try { int s=h.getResponseCode(); if(s==404) throw new FileNotFoundException(); if(s!=200) throw new IOException("http "+s); return all(h.getInputStream(),4000000); } finally { h.disconnect(); }
+    try { int s=h.getResponseCode(); if(s==404) throw new FileNotFoundException(); if(s!=200) throw new IOException("http "+s); return all(h.getInputStream(),Math.max(max,4000000)); } finally { h.disconnect(); }
   }
   static String sha(byte[] b) throws Exception { StringBuilder s=new StringBuilder(); for(byte x:MessageDigest.getInstance("SHA-256").digest(b)) s.append(String.format("%02x",x)); return s.toString(); }
   static int bundled(Context c){ try { return new JSONObject(new String(all(c.getAssets().open("version.json"),10000),"UTF-8")).getInt("web"); } catch(Exception e){ return 0; } }

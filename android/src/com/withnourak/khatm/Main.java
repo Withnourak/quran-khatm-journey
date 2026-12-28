@@ -13,7 +13,7 @@ public class Main extends Activity {
   @Override protected void onCreate(Bundle b){
     super.onCreate(b);
     w=new WebView(this); w.setBackgroundColor(0xFF050A22); setContentView(w);
-    WebSettings s=w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setTextZoom(100);
+    WebSettings s=w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setTextZoom(100); s.setMediaPlaybackRequiresUserGesture(false);
     w.addJavascriptInterface(new Bridge(),"KhatmApp");
     w.setWebChromeClient(new WebChromeClient());
     w.setWebViewClient(new WebViewClient(){
@@ -32,6 +32,7 @@ public class Main extends Activity {
         if("/index.html".equals(p)) return new WebResourceResponse("text/html","UTF-8",Updater.open(this));
         if("/font.woff2".equals(p)) return font(); }
       if(("cdn.jsdelivr.net".equals(u.getHost())||"unpkg.com".equals(u.getHost()))&&u.getPath().contains(MUSHAF)) return mushafPage(u);
+      if(("everyayah.com".equals(u.getHost())||"mirrors.quranicaudio.com".equals(u.getHost()))&&u.getPath().contains(VOICE)) return ayah(u);
       if("fonts.googleapis.com".equals(u.getHost())) return new WebResourceResponse("text/css","UTF-8",new ByteArrayInputStream(("@font-face{font-family:'Noto Sans Arabic';font-weight:100 900;src:url(https://"+HOST+"/font.woff2) format('woff2')}").getBytes("UTF-8")));
     } catch(IOException e){}
     return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",new HashMap<String,String>(),new ByteArrayInputStream(new byte[0]));
@@ -43,6 +44,18 @@ public class Main extends Activity {
     File f=new File(shelf(),n); if(!f.exists()){ byte[] b; try { b=Updater.get("https://"+u.getHost()+u.getPath(),1000000); } catch(Exception e){ throw new IOException("net"); } if(b.length<9000||b[0]!='w'||b[1]!='O'||b[2]!='F') throw new IOException("font");
       File t=File.createTempFile("get",".tmp",getCacheDir()); FileOutputStream o=new FileOutputStream(t); try { o.write(b); } finally { o.close(); } if(!t.renameTo(f)) throw new IOException("keep"); }
     Map<String,String> h=new HashMap<String,String>(); h.put("Access-Control-Allow-Origin","*"); return new WebResourceResponse("font/woff2",null,200,"OK",h,new FileInputStream(f)); }
+  /** Recitation, one file per ayah. Kept in the cache so a repeated ayah costs no data; the oldest go first past 300 MB. */
+  static final String VOICE="/Husary_Muallim_128kbps/"; static final long ROOM=300L<<20; static final Object GATE=new Object();
+  WebResourceResponse ayah(Uri u) throws IOException { String n=u.getLastPathSegment(); if(n==null||!n.matches("\\d{6}\\.mp3")) throw new IOException("name");
+    File d=new File(getCacheDir(),"voice"),f=new File(d,n); d.mkdirs();
+    if(!f.exists()){ byte[] b; try { b=Updater.get("https://"+u.getHost()+u.getPath(),40000000); } catch(Exception e){ throw new IOException("net"); }
+      if(b.length<2000||!((b[0]=='I'&&b[1]=='D'&&b[2]=='3')||(b[0]==(byte)0xFF&&(b[1]&0xE0)==0xE0))) throw new IOException("mp3");
+      synchronized(GATE){ File t=File.createTempFile("get",".tmp",getCacheDir()); FileOutputStream o=new FileOutputStream(t); try { o.write(b); } finally { o.close(); } if(!t.renameTo(f)) throw new IOException("keep"); trim(d,f); } }
+    else f.setLastModified(System.currentTimeMillis());
+    Map<String,String> h=new HashMap<String,String>(); h.put("Access-Control-Allow-Origin","*"); return new WebResourceResponse("audio/mpeg",null,200,"OK",h,new FileInputStream(f)); }
+  static void trim(File d,File keep){ File[] x=d.listFiles(); if(x==null) return; long n=0; for(File q:x) n+=q.length(); if(n<=ROOM) return;
+    final Map<File,Long> m=new HashMap<File,Long>(); for(File q:x) m.put(q,q.lastModified()); Arrays.sort(x,new Comparator<File>(){ public int compare(File a,File b){ return m.get(a).compareTo(m.get(b)); }});
+    for(File q:x){ if(n<=ROOM*3/4) break; if(q.equals(keep)) continue; long z=q.length(); if(q.delete()) n-=z; } }
   WebResourceResponse font() throws IOException { Map<String,String> h=new HashMap<String,String>(); h.put("Access-Control-Allow-Origin","*"); return new WebResourceResponse("font/woff2",null,200,"OK",h,getAssets().open("font.woff2")); }
   void js(final String x){ runOnUiThread(new Runnable(){ public void run(){ if(w!=null) w.evaluateJavascript(x,null); }}); }
   void check(final boolean manual){ if(checking) return; checking=true; final Context c=getApplicationContext();
@@ -63,6 +76,8 @@ public class Main extends Activity {
     @JavascriptInterface public String version(){ return "النسخة "+Updater.current(Main.this); }
     /** Recitation: the page asks the phone to listen, and to stop. */
     @JavascriptInterface public void listen(final boolean on){ runOnUiThread(new Runnable(){ public void run(){ Main.this.listen(on); }}); }
+    /** This version can fetch the recitation. */
+    @JavascriptInterface public boolean audio(){ return true; }
     /** How many mushaf pages are already on the phone. */
     @JavascriptInterface public int mushaf(){ String[] x=shelf().list(); return x==null?0:x.length; }
     @JavascriptInterface public void check(){ Main.this.check(true); }
