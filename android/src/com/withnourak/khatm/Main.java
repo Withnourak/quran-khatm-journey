@@ -39,7 +39,7 @@ public class Main extends Activity {
   void js(final String x){ runOnUiThread(new Runnable(){ public void run(){ if(w!=null) w.evaluateJavascript(x,null); }}); }
   void check(final boolean manual){ if(checking) return; checking=true; final Context c=getApplicationContext();
     new Thread(new Runnable(){ public void run(){ final String k=Updater.check(c); checking=false;
-      if(manual||"web".equals(k)||"apk".equals(k)) js("(function f(n){if(window.khatmUpdate)khatmUpdate('"+k+"',"+manual+");else if(n)setTimeout(function(){f(n-1)},500)})(20)"); }}).start(); }
+      if(manual||"web".equals(k)||"apk".equals(k)) js("(function f(n){if(window.khatmUpdate)khatmUpdate('"+k+"',"+manual+","+Updater.latest+");else if(n)setTimeout(function(){f(n-1)},500)})(20)"); }}).start(); }
   @Override protected void onStop(){ super.onStop(); Widget.refresh(this); }
   @Override protected void onDestroy(){ if(w!=null){ w.destroy(); w=null; } super.onDestroy(); }
   @Override public void onBackPressed(){ w.evaluateJavascript("!!(window.khatmBack&&khatmBack())",new ValueCallback<String>(){ public void onReceiveValue(String v){ if(!"true".equals(v)) moveTaskToBack(true); }}); }
@@ -50,7 +50,7 @@ public class Main extends Activity {
     @JavascriptInterface public void save(String x){ if(x!=null&&x.startsWith("{")) Store.p(Main.this).edit().putString("log",x).commit(); }
     @JavascriptInterface public void state(String x){ Store.p(Main.this).edit().putString("state",x).commit(); Widget.refresh(Main.this); }
     @JavascriptInterface public void ready(){ Store.p(Main.this).edit().putInt("tries",0).apply(); }
-    @JavascriptInterface public String version(){ return "النسخة "+Updater.current(Main.this)+". يبحث التطبيق عن الجديد على GitHub كلما فتحته."; }
+    @JavascriptInterface public String version(){ return "النسخة "+Updater.current(Main.this); }
     @JavascriptInterface public void check(){ Main.this.check(true); }
     @JavascriptInterface public void apply(){ runOnUiThread(new Runnable(){ public void run(){ Updater.begin(Main.this); w.loadUrl(HOME+"?v="+Updater.current(Main.this)); }}); }
     @JavascriptInterface public void openRelease(){ runOnUiThread(new Runnable(){ public void run(){ Main.this.open(Updater.RELEASE); }}); }
