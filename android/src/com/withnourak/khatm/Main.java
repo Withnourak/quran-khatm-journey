@@ -76,6 +76,8 @@ public class Main extends Activity {
     @JavascriptInterface public String version(){ return "النسخة "+Updater.current(Main.this); }
     /** Recitation: the page asks the phone to listen, and to stop. */
     @JavascriptInterface public void listen(final boolean on){ runOnUiThread(new Runnable(){ public void run(){ Main.this.listen(on); }}); }
+    /** The mushaf fills the whole screen: the phone's own bars step aside, and a swipe from the edge shows them for a moment. */
+    @JavascriptInterface public void full(final boolean on){ runOnUiThread(new Runnable(){ public void run(){ if(w!=null) w.setSystemUiVisibility(on?android.view.View.SYSTEM_UI_FLAG_FULLSCREEN|android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY:0); }}); }
     /** This version can fetch the recitation. */
     @JavascriptInterface public boolean audio(){ return true; }
     /** How many mushaf pages are already on the phone. */
