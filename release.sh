@@ -2,6 +2,7 @@
 # One step for every change: web and app get the same page and the same number. Usage: ./release.sh path/to/index.html
 set -e
 cd "$(dirname "$0")"
+WAS=$(git show HEAD:version.json | python3 -c 'import json,sys;print(json.load(sys.stdin)["apk"])')
 python3 - "$1" <<'P'
 import json,hashlib,re,sys
 src=sys.argv[1] or 'index.html';R=r'const VER=\d+;';z=lambda t:re.sub(R,'const VER=0;',t).replace('<title>رحلة ختم القرآن الكريم</title>','<title>رحلة الختم</title>')
@@ -12,4 +13,7 @@ new=re.sub(R,f"const VER={v['web']};",new);open(src,'w').write(new)
 out=new.replace('<title>رحلة الختم</title>','<title>رحلة ختم القرآن الكريم</title>');open('index.html','w').write(out)
 v['sha256']=hashlib.sha256(out.encode()).hexdigest();v['apk']=apk;json.dump(v,open('version.json','w'));print(v)
 P
-if [ -n "$KEYSTORE" ]; then ./android/build.sh 2>&1 | grep -E "error|v2 scheme"; fi; rm -f download/*.idsig
+# The install file changes only with the native app (APP in Updater.java) or with APK=1: installed copies fetch new pages themselves,
+# and a file that stays the same is scanned once by Play Protect instead of looking new after every page change.
+NOW=$(python3 -c 'import json;print(json.load(open("version.json"))["apk"])')
+if [ -n "$KEYSTORE" ] && { [ "$WAS" != "$NOW" ] || [ -n "$APK" ]; }; then ./android/build.sh 2>&1 | grep -E "error|v2 scheme"; fi; rm -f download/*.idsig
