@@ -43,6 +43,6 @@ public class Remind extends BroadcastReceiver {
     } catch(Exception e){ return; }
     if(b==null) b=new Notification.Builder(c);
     PendingIntent open=PendingIntent.getActivity(c,1,new Intent(c,Main.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),PendingIntent.FLAG_UPDATE_CURRENT|IMMUTABLE);
-    nm.notify(20+i,b.setSmallIcon(R.drawable.note).setColor(0xFF4B3BD1).setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true).build());
+    nm.notify(20+i,b.setSmallIcon(R.drawable.note).setColor(0xFFC4522B).setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true).build());
   }
 }

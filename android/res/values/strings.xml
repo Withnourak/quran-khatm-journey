@@ -1,2 +1,2 @@
-<resources><string name="app">رحلة الختم</string><color name="ink">#14162B</color><color name="nav">#FFFFFF</color>
-<style name="App" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:statusBarColor">@color/ink</item><item name="android:navigationBarColor">@color/ink</item><item name="android:windowBackground">@color/ink</item><item name="android:colorAccent">#4B3BD1</item></style></resources>
+<resources><string name="app">رحلة الختم</string><color name="ink">#0F1C4A</color><color name="nav">#FFFFFF</color>
+<style name="App" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:statusBarColor">@color/ink</item><item name="android:navigationBarColor">@color/ink</item><item name="android:windowBackground">@color/ink</item><item name="android:colorAccent">#F29F2A</item></style></resources>
