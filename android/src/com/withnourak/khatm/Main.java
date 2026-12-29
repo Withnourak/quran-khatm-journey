@@ -12,7 +12,7 @@ public class Main extends Activity {
   WebView w; boolean checking; Voice ear;
   @Override protected void onCreate(Bundle b){
     super.onCreate(b);
-    w=new WebView(this); w.setBackgroundColor(0xFF0F1C4A); setContentView(w);
+    w=new WebView(this); w.setBackgroundColor(0xFFEFE4CD); setContentView(w);
     WebSettings s=w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setTextZoom(100); s.setMediaPlaybackRequiresUserGesture(false);
     w.addJavascriptInterface(new Bridge(),"KhatmApp");
     w.setWebChromeClient(new WebChromeClient());
