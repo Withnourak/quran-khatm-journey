@@ -9,11 +9,14 @@ import java.io.*;
 import java.util.*;
 public class Main extends Activity {
   static final String HOST="appassets.androidplatform.net", HOME="https://"+HOST+"/index.html";
-  WebView w; boolean checking; Voice ear;
+  /** The page may reach only the mushaf fonts and the recitation; it can load no outside script, frame or form. */
+  static final String RULES="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: blob: https://"+HOST+" https://cdn.jsdelivr.net https://unpkg.com; img-src data: blob:; media-src data: blob: https://everyayah.com https://mirrors.quranicaudio.com; connect-src https://cdn.jsdelivr.net https://unpkg.com https://everyayah.com https://mirrors.quranicaudio.com; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'";
+  WebView w; android.widget.FrameLayout box; boolean checking; Voice ear;
   @Override protected void onCreate(Bundle b){
     super.onCreate(b);
-    w=new WebView(this); w.setBackgroundColor(0xFFEFE4CD); setContentView(w);
-    WebSettings s=w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setTextZoom(100); s.setMediaPlaybackRequiresUserGesture(false);
+    w=new WebView(this); w.setBackgroundColor(0xFFEFE4CD); box=new android.widget.FrameLayout(this); box.setBackgroundColor(0xFF0F4A40); box.addView(w,new android.widget.FrameLayout.LayoutParams(-1,-1)); Edges.room(box); setContentView(box);
+    Edges.back(this,new Runnable(){ public void run(){ back(); }});
+    WebSettings s=w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); CookieManager.getInstance().setAcceptCookie(false); s.setTextZoom(100); s.setMediaPlaybackRequiresUserGesture(false);
     w.addJavascriptInterface(new Bridge(),"KhatmApp");
     w.setWebChromeClient(new WebChromeClient());
     w.setWebViewClient(new WebViewClient(){
@@ -29,7 +32,7 @@ public class Main extends Activity {
   WebResourceResponse serve(Uri u){
     try {
       if(HOST.equals(u.getHost())){ String p=u.getPath();
-        if("/index.html".equals(p)) return new WebResourceResponse("text/html","UTF-8",Updater.open(this));
+        if("/index.html".equals(p)) { Map<String,String> h=new HashMap<String,String>(); h.put("Content-Security-Policy",RULES); h.put("X-Content-Type-Options","nosniff"); h.put("Referrer-Policy","no-referrer"); return new WebResourceResponse("text/html","UTF-8",200,"OK",h,Updater.open(this)); }
         if("/font.woff2".equals(p)) return font(); }
       if(("cdn.jsdelivr.net".equals(u.getHost())||"unpkg.com".equals(u.getHost()))&&u.getPath().contains(MUSHAF)) return mushafPage(u);
       if(("everyayah.com".equals(u.getHost())||"mirrors.quranicaudio.com".equals(u.getHost()))&&u.getPath().contains(VOICE)) return ayah(u);
@@ -65,7 +68,8 @@ public class Main extends Activity {
   void listen(boolean on){ if(!on){ if(ear!=null) ear.stop(); return; } if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){ requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},2); return; } if(ear==null) ear=new Voice(this); ear.start(); }
   @Override protected void onStop(){ super.onStop(); if(ear!=null) ear.stop(); Widget.refresh(this); }
   @Override protected void onDestroy(){ if(ear!=null) ear.stop(); if(w!=null){ w.destroy(); w=null; } super.onDestroy(); }
-  @Override public void onBackPressed(){ w.evaluateJavascript("!!(window.khatmBack&&khatmBack())",new ValueCallback<String>(){ public void onReceiveValue(String v){ if(!"true".equals(v)) moveTaskToBack(true); }}); }
+  void back(){ if(w!=null) w.evaluateJavascript("!!(window.khatmBack&&khatmBack())",new ValueCallback<String>(){ public void onReceiveValue(String v){ if(!"true".equals(v)) moveTaskToBack(true); }}); }
+  @Override public void onBackPressed(){ back(); }
   @Override public void onRequestPermissionsResult(int q,String[] p,int[] g){ if(q==2){ if(g.length>0&&g[0]==0) listen(true); else voice("fail","mic"); return; } if(g.length>0&&g[0]!=0) js("window.khatmDenied&&khatmDenied()"); }
   /** What the page may ask of the phone. */
   class Bridge {
@@ -77,7 +81,7 @@ public class Main extends Activity {
     /** Recitation: the page asks the phone to listen, and to stop. */
     @JavascriptInterface public void listen(final boolean on){ runOnUiThread(new Runnable(){ public void run(){ Main.this.listen(on); }}); }
     /** The mushaf fills the whole screen: the phone's own bars step aside, and a swipe from the edge shows them for a moment. */
-    @JavascriptInterface public void full(final boolean on){ runOnUiThread(new Runnable(){ public void run(){ if(w!=null) w.setSystemUiVisibility(on?android.view.View.SYSTEM_UI_FLAG_FULLSCREEN|android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY:0); }}); }
+    @JavascriptInterface public void full(final boolean on){ runOnUiThread(new Runnable(){ public void run(){ if(w==null) return; box.setBackgroundColor(on?0xFF000000:0xFF0F4A40); w.setSystemUiVisibility(on?android.view.View.SYSTEM_UI_FLAG_FULLSCREEN|android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY:0); }}); }
     /** This version can fetch the recitation. */
     @JavascriptInterface public boolean audio(){ return true; }
     /** How many mushaf pages are already on the phone. */
