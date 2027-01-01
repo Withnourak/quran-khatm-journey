@@ -6,7 +6,7 @@ import java.net.*;
 import java.security.MessageDigest;
 /** Gets page updates from the project's GitHub repository. A page is used only if the owner's signature and its SHA-256 match. */
 final class Updater {
-  static final int APP=22, API=1;
+  static final int APP=23, API=1;
   static final String RAW="https://raw.githubusercontent.com/Withnourak/quran-khatm-journey/main/";
   static final String RELEASE="https://github.com/Withnourak/quran-khatm-journey/raw/main/download/khatm.apk";
   static volatile int latest=0;
@@ -25,11 +25,12 @@ final class Updater {
     try {
       JSONObject v=new JSONObject(new String(get(RAW+"version.json?t="+System.currentTimeMillis()/60000,10000),"UTF-8"));
       SharedPreferences p=Store.p(c); int web=v.getInt("web"); latest=web;
-      if(v.optInt("apk",1)>APP) return "apk";
-      if(web<=current(c)||v.optInt("api",1)>API||web==p.getInt("bad",0)) return "none";
+      // A new page comes first, even when a new app file is also waiting: the page never waits for an install.
+      String rest=v.optInt("apk",1)>APP?"apk":"none";
+      if(web<=current(c)||v.optInt("api",1)>API||web==p.getInt("bad",0)) return rest;
       byte[] b=get(RAW+"index.html?v="+web,4000000);
-      if(!Seal.ok(web,v.getString("sha256"),v.optInt("api",1),v.optInt("apk",1),v.optString("sig"))) return "none"; // not signed by the owner
-      if(!sha(b).equalsIgnoreCase(v.getString("sha256"))) return "none"; // GitHub has not refreshed both files yet
+      if(!Seal.ok(web,v.getString("sha256"),v.optInt("api",1),v.optInt("apk",1),v.optString("sig"))) return rest; // not signed by the owner
+      if(!sha(b).equalsIgnoreCase(v.getString("sha256"))) return rest; // GitHub has not refreshed both files yet
       File t=new File(c.getFilesDir(),"page.tmp"); FileOutputStream o=new FileOutputStream(t); o.write(b); o.getFD().sync(); o.close();
       if(!t.renameTo(page(c))) return "fail";
       p.edit().putInt("web",web).putInt("tries",0).commit(); return "web";
