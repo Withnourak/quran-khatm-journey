@@ -45,8 +45,7 @@ public class Main extends Activity {
   static final String MUSHAF="/@tlawat/mushaf-fonts-qpc-v4-tajweed@1.20260912.0/fonts/";
   File shelf(){ File d=new File(getFilesDir(),"mushaf"); d.mkdirs(); return d; }
   WebResourceResponse mushafPage(Uri u) throws IOException { String n=u.getLastPathSegment(); if(n==null||!n.matches("p\\d{1,3}\\.woff2?")) throw new IOException("name");
-    File f=new File(shelf(),n); if(!f.exists()){ byte[] b; try { b=Updater.get("https://"+u.getHost()+u.getPath(),1000000); } catch(Exception e){ throw new IOException("net"); } if(b.length<9000||b[0]!='w'||b[1]!='O'||b[2]!='F') throw new IOException("font");
-      File t=File.createTempFile("get",".tmp",getCacheDir()); FileOutputStream o=new FileOutputStream(t); try { o.write(b); } finally { o.close(); } if(!t.renameTo(f)) throw new IOException("keep"); }
+    File f=new File(shelf(),n); if(!f.exists()){ byte[] b; try { b=Updater.get("https://"+u.getHost()+u.getPath(),1000000); } catch(Exception e){ throw new IOException("net"); } if(!Keep.type(b)) throw new IOException("font"); Keep.put(this,b,f); }
     Map<String,String> h=new HashMap<String,String>(); h.put("Access-Control-Allow-Origin","*"); return new WebResourceResponse("font/woff2",null,200,"OK",h,new FileInputStream(f)); }
   /** Topic titles: the page asks once a day whether their source has a newer, reviewed version. */
   static final String TOPICS="/ashamsITQAN/unwan/main/";
@@ -56,12 +55,13 @@ public class Main extends Activity {
   /** Recitation, one file per ayah. Kept in the cache so a repeated ayah costs no data; the oldest go first past 300 MB. */
   static final String VOICE="/Husary_Muallim_128kbps/"; static final long ROOM=300L<<20; static final Object GATE=new Object();
   WebResourceResponse ayah(Uri u) throws IOException { String n=u.getLastPathSegment(); if(n==null||!n.matches("\\d{6}\\.mp3")) throw new IOException("name");
-    File d=new File(getCacheDir(),"voice"),f=new File(d,n); d.mkdirs();
+    File d=new File(getCacheDir(),"voice"),f=new File(d,n); d.mkdirs(); File own=Keep.file(this,n); if(own.exists()) return sound(own);
     if(!f.exists()){ byte[] b; try { b=Updater.get("https://"+u.getHost()+u.getPath(),40000000); } catch(Exception e){ throw new IOException("net"); }
       if(b.length<2000||!((b[0]=='I'&&b[1]=='D'&&b[2]=='3')||(b[0]==(byte)0xFF&&(b[1]&0xE0)==0xE0))) throw new IOException("mp3");
       synchronized(GATE){ File t=File.createTempFile("get",".tmp",getCacheDir()); FileOutputStream o=new FileOutputStream(t); try { o.write(b); } finally { o.close(); } if(!t.renameTo(f)) throw new IOException("keep"); trim(d,f); } }
     else f.setLastModified(System.currentTimeMillis());
-    Map<String,String> h=new HashMap<String,String>(); h.put("Access-Control-Allow-Origin","*"); return new WebResourceResponse("audio/mpeg",null,200,"OK",h,new FileInputStream(f)); }
+    return sound(f); }
+  WebResourceResponse sound(File f) throws IOException { Map<String,String> h=new HashMap<String,String>(); h.put("Access-Control-Allow-Origin","*"); return new WebResourceResponse("audio/mpeg",null,200,"OK",h,new FileInputStream(f)); }
   static void trim(File d,File keep){ File[] x=d.listFiles(); if(x==null) return; long n=0; for(File q:x) n+=q.length(); if(n<=ROOM) return;
     final Map<File,Long> m=new HashMap<File,Long>(); for(File q:x) m.put(q,q.lastModified()); Arrays.sort(x,new Comparator<File>(){ public int compare(File a,File b){ return m.get(a).compareTo(m.get(b)); }});
     for(File q:x){ if(n<=ROOM*3/4) break; if(q.equals(keep)) continue; long z=q.length(); if(q.delete()) n-=z; } }
@@ -75,7 +75,7 @@ public class Main extends Activity {
   /** Back from the settings screen: go on with the update if it was allowed there. */
   @Override protected void onResume(){ super.onResume(); if(asked){ asked=false; if(Install.allowed(this)) Install.begin(this); else Install.tell("no",0); } }
   @Override protected void onStop(){ super.onStop(); if(ear!=null) ear.stop(); if(mouth!=null){ mouth.hush(); mouth.tell("done"); } Widget.refresh(this); }
-  @Override protected void onDestroy(){ if(ear!=null) ear.end(); if(mouth!=null) mouth.end(); if(w!=null){ w.destroy(); w=null; } super.onDestroy(); }
+  @Override protected void onDestroy(){ if(Keep.who==this) Keep.who=null; if(ear!=null) ear.end(); if(mouth!=null) mouth.end(); if(w!=null){ w.destroy(); w=null; } super.onDestroy(); }
   void back(){ if(w!=null) w.evaluateJavascript("!!(window.khatmBack&&khatmBack())",new ValueCallback<String>(){ public void onReceiveValue(String v){ if(!"true".equals(v)) moveTaskToBack(true); }}); }
   @Override public void onBackPressed(){ back(); }
   @Override public void onRequestPermissionsResult(int q,String[] p,int[] g){ if(q==2){ if(g.length>0&&g[0]==0) listen(true); else voice("fail","mic"); return; } if(g.length>0&&g[0]!=0) js("window.khatmDenied&&khatmDenied()"); }
@@ -99,6 +99,16 @@ public class Main extends Activity {
     @JavascriptInterface public void voices(){ runOnUiThread(new Runnable(){ public void run(){ try { startActivity(new Intent("com.android.settings.TTS_SETTINGS")); } catch(RuntimeException e){ try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch(RuntimeException x){} } }}); }
     /** The mushaf fills the whole screen: the phone's own bars step aside, and a swipe from the edge shows them for a moment. */
     @JavascriptInterface public void full(final boolean on){ runOnUiThread(new Runnable(){ public void run(){ if(w==null) return; box.setBackgroundColor(on?0xFF000000:0xFF0F4A40); w.setSystemUiVisibility(on?android.view.View.SYSTEM_UI_FLAG_FULLSCREEN|android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY:0); }}); }
+    /** Files for use without a connection: names separated by commas. What the app asks for on its own waits for Wi-Fi. */
+    @JavascriptInterface public void keep(String names,boolean auto){ if(names!=null&&names.length()<200000) Keep.add(Main.this,names,auto); }
+    @JavascriptInterface public void keepGo(){ Keep.go(Main.this); }
+    @JavascriptInterface public void keepStop(){ Keep.stop(Main.this); }
+    @JavascriptInterface public void keepDrop(){ Keep.drop(Main.this); }
+    @JavascriptInterface public String kept(){ return Keep.state(Main.this); }
+    @JavascriptInterface public String keptVoices(){ return Keep.list(Main.this); }
+    @JavascriptInterface public boolean online(){ return Keep.online(Main.this); }
+    /** Arabic for the phone's own listening without a connection. */
+    @JavascriptInterface public void ears(){ runOnUiThread(new Runnable(){ public void run(){ Voice.pack(Main.this); }}); }
     /** This version can fetch the recitation. */
     @JavascriptInterface public boolean audio(){ return true; }
     /** How many mushaf pages are already on the phone. */
