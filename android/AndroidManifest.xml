@@ -5,6 +5,8 @@
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
   <uses-permission android:name="android.permission.VIBRATE"/>
   <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
   <uses-feature android:name="android.hardware.microphone" android:required="false"/>
   <queries><intent><action android:name="android.speech.RecognitionService"/></intent><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
   <application android:label="@string/app" android:icon="@mipmap/ic" android:theme="@style/App" android:allowBackup="true" android:fullBackupContent="@xml/backup" android:usesCleartextTraffic="false" android:supportsRtl="true">
@@ -16,6 +18,7 @@
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/>
     </receiver>
     <receiver android:name=".Remind" android:exported="false"/>
+    <receiver android:name=".Install" android:exported="false"/>
     <receiver android:name=".Boot" android:exported="false">
       <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.intent.action.TIME_SET"/></intent-filter>
     </receiver>

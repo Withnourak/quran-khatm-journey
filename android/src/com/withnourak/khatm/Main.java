@@ -11,7 +11,7 @@ public class Main extends Activity {
   static final String HOST="appassets.androidplatform.net", HOME="https://"+HOST+"/index.html";
   /** The page may reach only the mushaf fonts, the recitation and the topic titles; it can load no outside script, frame or form. */
   static final String RULES="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: blob: https://"+HOST+" https://cdn.jsdelivr.net https://unpkg.com; img-src data: blob:; media-src data: blob: https://everyayah.com https://mirrors.quranicaudio.com; connect-src https://raw.githubusercontent.com/ashamsITQAN/unwan/main/ https://cdn.jsdelivr.net https://unpkg.com https://everyayah.com https://mirrors.quranicaudio.com; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'";
-  WebView w; android.widget.FrameLayout box; boolean checking; Voice ear; Say mouth;
+  WebView w; android.widget.FrameLayout box; boolean checking,asked; Voice ear; Say mouth;
   @Override protected void onCreate(Bundle b){
     super.onCreate(b);
     w=new WebView(this); w.setBackgroundColor(0xFFEFE4CD); box=new android.widget.FrameLayout(this); box.setBackgroundColor(0xFF0F4A40); box.addView(w,new android.widget.FrameLayout.LayoutParams(-1,-1)); Edges.room(box); setContentView(box);
@@ -72,6 +72,8 @@ public class Main extends Activity {
       if(manual||"web".equals(k)||"apk".equals(k)) js("(function f(n){if(window.khatmUpdate)khatmUpdate('"+k+"',"+manual+","+Updater.latest+");else if(n)setTimeout(function(){f(n-1)},500)})(20)"); }}).start(); }
   void voice(String k,String t){ js("window.khatmVoice&&khatmVoice('"+k+"',"+JSONObject.quote(t)+")"); }
   void listen(boolean on){ if(!on){ if(ear!=null) ear.stop(); return; } if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){ requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},2); return; } if(ear==null) ear=new Voice(this); ear.start(); }
+  /** Back from the settings screen: go on with the update if it was allowed there. */
+  @Override protected void onResume(){ super.onResume(); if(asked){ asked=false; if(Install.allowed(this)) Install.begin(this); else Install.tell("no",0); } }
   @Override protected void onStop(){ super.onStop(); if(ear!=null) ear.stop(); if(mouth!=null){ mouth.hush(); mouth.tell("done"); } Widget.refresh(this); }
   @Override protected void onDestroy(){ if(ear!=null) ear.stop(); if(mouth!=null) mouth.end(); if(w!=null){ w.destroy(); w=null; } super.onDestroy(); }
   void back(){ if(w!=null) w.evaluateJavascript("!!(window.khatmBack&&khatmBack())",new ValueCallback<String>(){ public void onReceiveValue(String v){ if(!"true".equals(v)) moveTaskToBack(true); }}); }
@@ -99,6 +101,9 @@ public class Main extends Activity {
     @JavascriptInterface public int mushaf(){ String[] x=shelf().list(); return x==null?0:x.length; }
     @JavascriptInterface public void check(){ Main.this.check(true); }
     @JavascriptInterface public void apply(){ runOnUiThread(new Runnable(){ public void run(){ Updater.begin(Main.this); w.loadUrl(HOME+"?v="+Updater.current(Main.this)); }}); }
+    /** Downloads the newest app file and installs it over this one. */
+    @JavascriptInterface public void install(){ runOnUiThread(new Runnable(){ public void run(){ Install.begin(Main.this); }}); }
+    @JavascriptInterface public void allow(){ runOnUiThread(new Runnable(){ public void run(){ Install.allow(Main.this); }}); }
     @JavascriptInterface public void openRelease(){ runOnUiThread(new Runnable(){ public void run(){ Main.this.open(Updater.RELEASE); }}); }
     @JavascriptInterface public void share(final String x){ runOnUiThread(new Runnable(){ public void run(){ startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,x),"مشاركة")); }}); }
     @JavascriptInterface public void copy(String x){ ((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("khatm",x)); }

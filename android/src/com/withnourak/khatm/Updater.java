@@ -6,10 +6,10 @@ import java.net.*;
 import java.security.MessageDigest;
 /** Gets page updates from the project's GitHub repository. A page is used only if the owner's signature and its SHA-256 match. */
 final class Updater {
-  static final int APP=23, API=1;
+  static final int APP=24, API=1;
   static final String RAW="https://raw.githubusercontent.com/Withnourak/quran-khatm-journey/main/";
   static final String RELEASE="https://github.com/Withnourak/quran-khatm-journey/raw/main/download/khatm.apk";
-  static volatile int latest=0;
+  static volatile int latest=0,file=0;
   static File page(Context c){ return new File(c.getFilesDir(),"page.html"); }
   static byte[] all(InputStream in,int max) throws IOException { ByteArrayOutputStream o=new ByteArrayOutputStream(); byte[] b=new byte[16384]; int n; while((n=in.read(b))>0){ o.write(b,0,n); if(o.size()>max) throw new IOException("large"); } in.close(); return o.toByteArray(); }
   static byte[] get(String u,int max) throws Exception {
@@ -24,7 +24,7 @@ final class Updater {
   static String check(Context c){
     try {
       JSONObject v=new JSONObject(new String(get(RAW+"version.json?t="+System.currentTimeMillis()/60000,10000),"UTF-8"));
-      SharedPreferences p=Store.p(c); int web=v.getInt("web"); latest=web;
+      SharedPreferences p=Store.p(c); int web=v.getInt("web"); latest=web; file=v.optInt("apk",1);
       // A new page comes first, even when a new app file is also waiting: the page never waits for an install.
       String rest=v.optInt("apk",1)>APP?"apk":"none";
       if(web<=current(c)||v.optInt("api",1)>API||web==p.getInt("bad",0)) return rest;
