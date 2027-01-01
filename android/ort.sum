@@ -1,0 +1,5 @@
+32eaa4b185ab1935dc80ae034c8fbf8a140633268a7eaed98fc65fb25f337835  x/classes.jar
+cbed37e72e6cfad0b4726bcd1d88b343a58de8d8d130393fbe88b002399b0e5d  x/jni/arm64-v8a/libonnxruntime.so
+b7657b9375e590cb9c09029cd196182a2e0865ac5f81795c22f8f7a5fc89a97a  x/jni/arm64-v8a/libonnxruntime4j_jni.so
+bc840e1373a6956f19b94e09ec911ca4dc0987be675206dc29dc768ebd73bc96  x/jni/armeabi-v7a/libonnxruntime.so
+74af64bff3f3b9e8eb35dc942a9083b6dd280fcb58cc4c700c409f4db643f597  x/jni/armeabi-v7a/libonnxruntime4j_jni.so

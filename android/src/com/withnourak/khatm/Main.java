@@ -11,7 +11,7 @@ public class Main extends Activity {
   static final String HOST="appassets.androidplatform.net", HOME="https://"+HOST+"/index.html";
   /** The page may reach only the mushaf fonts, the recitation and the topic titles; it can load no outside script, frame or form. */
   static final String RULES="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: blob: https://"+HOST+" https://cdn.jsdelivr.net https://unpkg.com; img-src data: blob:; media-src data: blob: https://everyayah.com https://mirrors.quranicaudio.com; connect-src https://raw.githubusercontent.com/ashamsITQAN/unwan/main/ https://cdn.jsdelivr.net https://unpkg.com https://everyayah.com https://mirrors.quranicaudio.com; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'";
-  WebView w; android.widget.FrameLayout box; boolean checking,asked; Voice ear; Say mouth;
+  WebView w; android.widget.FrameLayout box; boolean checking,asked; Voice ear; Hear own; Say mouth;
   @Override protected void onCreate(Bundle b){
     super.onCreate(b);
     w=new WebView(this); w.setBackgroundColor(0xFF0F4A40); box=new android.widget.FrameLayout(this); box.setBackgroundColor(0xFF0F4A40); box.addView(w,new android.widget.FrameLayout.LayoutParams(-1,-1)); Edges.room(box); setContentView(box);
@@ -71,11 +71,11 @@ public class Main extends Activity {
     new Thread(new Runnable(){ public void run(){ final String k=Updater.check(c); checking=false;
       if(manual||"web".equals(k)||"apk".equals(k)) js("(function f(n){if(window.khatmUpdate)khatmUpdate('"+k+"',"+manual+","+Updater.latest+");else if(n)setTimeout(function(){f(n-1)},500)})(20)"); }}).start(); }
   void voice(String k,String t){ js("window.khatmVoice&&khatmVoice('"+k+"',"+JSONObject.quote(t)+")"); }
-  void listen(boolean on){ if(!on){ if(ear!=null) ear.stop(); return; } if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){ requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},2); return; } if(ear==null) ear=new Voice(this); ear.start(); }
+  void listen(boolean on){ if(!on){ if(own!=null) own.stop(); if(ear!=null) ear.stop(); return; } if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){ requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},2); return; } if(Hear.state(this).equals("ready")){ if(own==null) own=new Hear(this); own.start(); return; } if(ear==null) ear=new Voice(this); ear.start(); }
   /** Back from the settings screen: go on with the update if it was allowed there. */
   @Override protected void onResume(){ super.onResume(); if(asked){ asked=false; if(Install.allowed(this)) Install.begin(this); else Install.tell("no",0); } }
-  @Override protected void onStop(){ super.onStop(); if(ear!=null) ear.stop(); if(mouth!=null){ mouth.hush(); mouth.tell("done"); } Widget.refresh(this); }
-  @Override protected void onDestroy(){ if(Keep.who==this) Keep.who=null; if(ear!=null) ear.end(); if(mouth!=null) mouth.end(); if(w!=null){ w.destroy(); w=null; } super.onDestroy(); }
+  @Override protected void onStop(){ super.onStop(); if(own!=null) own.stop(); Hear.close(); if(ear!=null) ear.stop(); if(mouth!=null){ mouth.hush(); mouth.tell("done"); } Widget.refresh(this); }
+  @Override protected void onDestroy(){ if(Keep.who==this) Keep.who=null; if(own!=null) own.stop(); if(ear!=null) ear.end(); if(mouth!=null) mouth.end(); if(w!=null){ w.destroy(); w=null; } super.onDestroy(); }
   void back(){ if(w!=null) w.evaluateJavascript("!!(window.khatmBack&&khatmBack())",new ValueCallback<String>(){ public void onReceiveValue(String v){ if(!"true".equals(v)) moveTaskToBack(true); }}); }
   @Override public void onBackPressed(){ back(); }
   @Override public void onRequestPermissionsResult(int q,String[] p,int[] g){ if(q==2){ if(g.length>0&&g[0]==0) listen(true); else voice("fail","mic"); return; } if(g.length>0&&g[0]!=0) js("window.khatmDenied&&khatmDenied()"); }
@@ -93,6 +93,10 @@ public class Main extends Activity {
     /** Recitation: the page asks the phone to listen, and to stop. */
     @JavascriptInterface public void listen(final boolean on){ runOnUiThread(new Runnable(){ public void run(){ Main.this.listen(on); }}); }
     /** The tafsir read aloud: one sentence on each line. */
+    /** The app's own ear for recitation: none, get, busy or ready; and its one file. */
+    @JavascriptInterface public String ear(){ return Hear.state(Main.this); }
+    @JavascriptInterface public int earPct(){ return Hear.pct; }
+    @JavascriptInterface public void earGet(boolean auto){ Hear.get(Main.this,auto); }
     @JavascriptInterface public void say(final String x){ if(x==null||x.length()>60000) return; runOnUiThread(new Runnable(){ public void run(){ if(mouth==null) mouth=new Say(Main.this); mouth.say(x); }}); }
     @JavascriptInterface public void hush(){ runOnUiThread(new Runnable(){ public void run(){ if(mouth!=null) mouth.hush(); }}); }
     /** Opens the phone's own text-to-speech settings, where an Arabic voice can be added. */
