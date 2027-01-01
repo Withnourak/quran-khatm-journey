@@ -9,9 +9,9 @@ import java.io.*;
 import java.util.*;
 public class Main extends Activity {
   static final String HOST="appassets.androidplatform.net", HOME="https://"+HOST+"/index.html";
-  /** The page may reach only the mushaf fonts and the recitation; it can load no outside script, frame or form. */
-  static final String RULES="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: blob: https://"+HOST+" https://cdn.jsdelivr.net https://unpkg.com; img-src data: blob:; media-src data: blob: https://everyayah.com https://mirrors.quranicaudio.com; connect-src https://cdn.jsdelivr.net https://unpkg.com https://everyayah.com https://mirrors.quranicaudio.com; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'";
-  WebView w; android.widget.FrameLayout box; boolean checking; Voice ear;
+  /** The page may reach only the mushaf fonts, the recitation and the topic titles; it can load no outside script, frame or form. */
+  static final String RULES="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: blob: https://"+HOST+" https://cdn.jsdelivr.net https://unpkg.com; img-src data: blob:; media-src data: blob: https://everyayah.com https://mirrors.quranicaudio.com; connect-src https://raw.githubusercontent.com/ashamsITQAN/unwan/main/ https://cdn.jsdelivr.net https://unpkg.com https://everyayah.com https://mirrors.quranicaudio.com; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'";
+  WebView w; android.widget.FrameLayout box; boolean checking; Voice ear; Say mouth;
   @Override protected void onCreate(Bundle b){
     super.onCreate(b);
     w=new WebView(this); w.setBackgroundColor(0xFFEFE4CD); box=new android.widget.FrameLayout(this); box.setBackgroundColor(0xFF0F4A40); box.addView(w,new android.widget.FrameLayout.LayoutParams(-1,-1)); Edges.room(box); setContentView(box);
@@ -36,6 +36,7 @@ public class Main extends Activity {
         if("/font.woff2".equals(p)) return font(); }
       if(("cdn.jsdelivr.net".equals(u.getHost())||"unpkg.com".equals(u.getHost()))&&u.getPath().contains(MUSHAF)) return mushafPage(u);
       if(("everyayah.com".equals(u.getHost())||"mirrors.quranicaudio.com".equals(u.getHost()))&&u.getPath().contains(VOICE)) return ayah(u);
+      if("raw.githubusercontent.com".equals(u.getHost())&&u.getPath().startsWith(TOPICS)) return topics(u);
       if("fonts.googleapis.com".equals(u.getHost())) return new WebResourceResponse("text/css","UTF-8",new ByteArrayInputStream(("@font-face{font-family:'Noto Sans Arabic';font-weight:100 900;src:url(https://"+HOST+"/font.woff2) format('woff2')}").getBytes("UTF-8")));
     } catch(IOException e){}
     return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",new HashMap<String,String>(),new ByteArrayInputStream(new byte[0]));
@@ -47,6 +48,11 @@ public class Main extends Activity {
     File f=new File(shelf(),n); if(!f.exists()){ byte[] b; try { b=Updater.get("https://"+u.getHost()+u.getPath(),1000000); } catch(Exception e){ throw new IOException("net"); } if(b.length<9000||b[0]!='w'||b[1]!='O'||b[2]!='F') throw new IOException("font");
       File t=File.createTempFile("get",".tmp",getCacheDir()); FileOutputStream o=new FileOutputStream(t); try { o.write(b); } finally { o.close(); } if(!t.renameTo(f)) throw new IOException("keep"); }
     Map<String,String> h=new HashMap<String,String>(); h.put("Access-Control-Allow-Origin","*"); return new WebResourceResponse("font/woff2",null,200,"OK",h,new FileInputStream(f)); }
+  /** Topic titles: the page asks once a day whether their source has a newer, reviewed version. */
+  static final String TOPICS="/ashamsITQAN/unwan/main/";
+  WebResourceResponse topics(Uri u) throws IOException { String n=u.getPath().substring(TOPICS.length()); if(!n.equals("version.json")&&!n.equals("data/unwan-compact.json")) throw new IOException("name");
+    byte[] b; try { b=Updater.get("https://raw.githubusercontent.com"+TOPICS+n,1000000); } catch(Exception e){ throw new IOException("net"); }
+    Map<String,String> h=new HashMap<String,String>(); h.put("Access-Control-Allow-Origin","*"); return new WebResourceResponse("application/json","UTF-8",200,"OK",h,new ByteArrayInputStream(b)); }
   /** Recitation, one file per ayah. Kept in the cache so a repeated ayah costs no data; the oldest go first past 300 MB. */
   static final String VOICE="/Husary_Muallim_128kbps/"; static final long ROOM=300L<<20; static final Object GATE=new Object();
   WebResourceResponse ayah(Uri u) throws IOException { String n=u.getLastPathSegment(); if(n==null||!n.matches("\\d{6}\\.mp3")) throw new IOException("name");
@@ -66,8 +72,8 @@ public class Main extends Activity {
       if(manual||"web".equals(k)||"apk".equals(k)) js("(function f(n){if(window.khatmUpdate)khatmUpdate('"+k+"',"+manual+","+Updater.latest+");else if(n)setTimeout(function(){f(n-1)},500)})(20)"); }}).start(); }
   void voice(String k,String t){ js("window.khatmVoice&&khatmVoice('"+k+"',"+JSONObject.quote(t)+")"); }
   void listen(boolean on){ if(!on){ if(ear!=null) ear.stop(); return; } if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){ requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},2); return; } if(ear==null) ear=new Voice(this); ear.start(); }
-  @Override protected void onStop(){ super.onStop(); if(ear!=null) ear.stop(); Widget.refresh(this); }
-  @Override protected void onDestroy(){ if(ear!=null) ear.stop(); if(w!=null){ w.destroy(); w=null; } super.onDestroy(); }
+  @Override protected void onStop(){ super.onStop(); if(ear!=null) ear.stop(); if(mouth!=null){ mouth.hush(); mouth.tell("done"); } Widget.refresh(this); }
+  @Override protected void onDestroy(){ if(ear!=null) ear.stop(); if(mouth!=null) mouth.end(); if(w!=null){ w.destroy(); w=null; } super.onDestroy(); }
   void back(){ if(w!=null) w.evaluateJavascript("!!(window.khatmBack&&khatmBack())",new ValueCallback<String>(){ public void onReceiveValue(String v){ if(!"true".equals(v)) moveTaskToBack(true); }}); }
   @Override public void onBackPressed(){ back(); }
   @Override public void onRequestPermissionsResult(int q,String[] p,int[] g){ if(q==2){ if(g.length>0&&g[0]==0) listen(true); else voice("fail","mic"); return; } if(g.length>0&&g[0]!=0) js("window.khatmDenied&&khatmDenied()"); }
@@ -80,6 +86,11 @@ public class Main extends Activity {
     @JavascriptInterface public String version(){ return "النسخة "+Updater.current(Main.this); }
     /** Recitation: the page asks the phone to listen, and to stop. */
     @JavascriptInterface public void listen(final boolean on){ runOnUiThread(new Runnable(){ public void run(){ Main.this.listen(on); }}); }
+    /** The tafsir read aloud: one sentence on each line. */
+    @JavascriptInterface public void say(final String x){ if(x==null||x.length()>60000) return; runOnUiThread(new Runnable(){ public void run(){ if(mouth==null) mouth=new Say(Main.this); mouth.say(x); }}); }
+    @JavascriptInterface public void hush(){ runOnUiThread(new Runnable(){ public void run(){ if(mouth!=null) mouth.hush(); }}); }
+    /** Opens the phone's own text-to-speech settings, where an Arabic voice can be added. */
+    @JavascriptInterface public void voices(){ runOnUiThread(new Runnable(){ public void run(){ try { startActivity(new Intent("com.android.settings.TTS_SETTINGS")); } catch(RuntimeException e){ try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch(RuntimeException x){} } }}); }
     /** The mushaf fills the whole screen: the phone's own bars step aside, and a swipe from the edge shows them for a moment. */
     @JavascriptInterface public void full(final boolean on){ runOnUiThread(new Runnable(){ public void run(){ if(w==null) return; box.setBackgroundColor(on?0xFF000000:0xFF0F4A40); w.setSystemUiVisibility(on?android.view.View.SYSTEM_UI_FLAG_FULLSCREEN|android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY:0); }}); }
     /** This version can fetch the recitation. */
