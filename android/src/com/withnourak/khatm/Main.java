@@ -14,7 +14,7 @@ public class Main extends Activity {
   WebView w; android.widget.FrameLayout box; boolean checking,asked; Voice ear; Say mouth;
   @Override protected void onCreate(Bundle b){
     super.onCreate(b);
-    w=new WebView(this); w.setBackgroundColor(0xFFEFE4CD); box=new android.widget.FrameLayout(this); box.setBackgroundColor(0xFF0F4A40); box.addView(w,new android.widget.FrameLayout.LayoutParams(-1,-1)); Edges.room(box); setContentView(box);
+    w=new WebView(this); w.setBackgroundColor(0xFF0F4A40); box=new android.widget.FrameLayout(this); box.setBackgroundColor(0xFF0F4A40); box.addView(w,new android.widget.FrameLayout.LayoutParams(-1,-1)); Edges.room(box); setContentView(box);
     Edges.back(this,new Runnable(){ public void run(){ back(); }});
     WebSettings s=w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); CookieManager.getInstance().setAcceptCookie(false); s.setTextZoom(100); s.setMediaPlaybackRequiresUserGesture(false);
     w.addJavascriptInterface(new Bridge(),"KhatmApp");
