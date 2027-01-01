@@ -24,7 +24,7 @@ public class Main extends Activity {
       @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){ return serve(r.getUrl()); }
     });
     Updater.begin(this); w.loadUrl(HOME);
-    Remind.plan(this); check(false);
+    Voice.heal(this); Remind.plan(this); check(false);
   }
   /** Links leave the app: only the app's own page opens here. */
   boolean out(String u){ Uri x=Uri.parse(u); if(HOST.equals(x.getHost())) return false; open(u); return true; }
@@ -75,7 +75,7 @@ public class Main extends Activity {
   /** Back from the settings screen: go on with the update if it was allowed there. */
   @Override protected void onResume(){ super.onResume(); if(asked){ asked=false; if(Install.allowed(this)) Install.begin(this); else Install.tell("no",0); } }
   @Override protected void onStop(){ super.onStop(); if(ear!=null) ear.stop(); if(mouth!=null){ mouth.hush(); mouth.tell("done"); } Widget.refresh(this); }
-  @Override protected void onDestroy(){ if(ear!=null) ear.stop(); if(mouth!=null) mouth.end(); if(w!=null){ w.destroy(); w=null; } super.onDestroy(); }
+  @Override protected void onDestroy(){ if(ear!=null) ear.end(); if(mouth!=null) mouth.end(); if(w!=null){ w.destroy(); w=null; } super.onDestroy(); }
   void back(){ if(w!=null) w.evaluateJavascript("!!(window.khatmBack&&khatmBack())",new ValueCallback<String>(){ public void onReceiveValue(String v){ if(!"true".equals(v)) moveTaskToBack(true); }}); }
   @Override public void onBackPressed(){ back(); }
   @Override public void onRequestPermissionsResult(int q,String[] p,int[] g){ if(q==2){ if(g.length>0&&g[0]==0) listen(true); else voice("fail","mic"); return; } if(g.length>0&&g[0]!=0) js("window.khatmDenied&&khatmDenied()"); }
