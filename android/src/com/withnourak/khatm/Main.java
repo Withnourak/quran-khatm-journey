@@ -86,6 +86,8 @@ public class Main extends Activity {
     @JavascriptInterface public void state(String x){ Store.p(Main.this).edit().putString("state",x).commit(); Widget.refresh(Main.this); }
     @JavascriptInterface public void ready(){ Store.p(Main.this).edit().putInt("tries",0).apply(); }
     @JavascriptInterface public String version(){ return "النسخة "+Updater.current(Main.this); }
+    /** The number of the installed app file, which can be older than the page. */
+    @JavascriptInterface public String file(){ try { return getPackageManager().getPackageInfo(getPackageName(),0).versionName; } catch(Exception e){ return ""; } }
     /** Recitation: the page asks the phone to listen, and to stop. */
     @JavascriptInterface public void listen(final boolean on){ runOnUiThread(new Runnable(){ public void run(){ Main.this.listen(on); }}); }
     /** The tafsir read aloud: one sentence on each line. */
